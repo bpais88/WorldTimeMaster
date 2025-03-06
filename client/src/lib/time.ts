@@ -21,7 +21,8 @@ export async function fetchTimeData() {
     "Europe/Amsterdam",
     "America/Los_Angeles",
     "Asia/Singapore",
-    "America/Sao_Paulo"
+    "America/Sao_Paulo",
+    "Asia/Kolkata"
   ];
   
   const promises = timezones.map(timezone => 

@@ -3,10 +3,20 @@ import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { getLocalTime } from "@/lib/time";
 
+// Define the timezone data interface
+interface TimezoneData {
+  timezone: string;
+  datetime: string;
+  rawOffset: number;
+  dstOffset: number;
+  utcDatetime?: string;
+  utcOffset?: string;
+}
+
 interface ClockCardProps {
   city: string;
   timezone: string;
-  timezoneData?: any;
+  timezoneData?: TimezoneData;
   error: Error | null;
 }
 

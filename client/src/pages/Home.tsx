@@ -5,12 +5,23 @@ import { ClockCard } from "@/components/ClockCard";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { fetchTimeData } from "@/lib/time";
 
+// Define timezone data interface
+interface TimezoneData {
+  timezone: string;
+  datetime: string;
+  rawOffset: number;
+  dstOffset: number;
+  utcDatetime?: string;
+  utcOffset?: string;
+}
+
 // Define the city data
 const CITIES = [
   { name: "Amsterdam", timezone: "Europe/Amsterdam" },
   { name: "San Francisco", timezone: "America/Los_Angeles" },
   { name: "Singapore", timezone: "Asia/Singapore" },
   { name: "São Paulo", timezone: "America/Sao_Paulo" },
+  { name: "Delhi", timezone: "Asia/Kolkata" },
 ];
 
 export default function Home() {
@@ -26,7 +37,7 @@ export default function Home() {
   }, []);
 
   // Fetch time data for all cities
-  const { data: timezoneData, error } = useQuery({
+  const { data: timezoneData, error } = useQuery<TimezoneData[]>({
     queryKey: ["/api/timezones"],
   });
 
@@ -49,7 +60,7 @@ export default function Home() {
             timezone={city.timezone}
             timezoneData={
               timezoneData ? 
-                timezoneData.find((tz: any) => tz.timezone === city.timezone) : 
+                timezoneData.find((tz) => tz.timezone === city.timezone) : 
                 undefined
             }
             error={error as Error | null}
