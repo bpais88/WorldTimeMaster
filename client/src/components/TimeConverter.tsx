@@ -28,41 +28,91 @@ export function TimeConverter({ cities }: TimeConverterProps) {
     
     if (!source || !target) return;
     
-    // Parse the input time
-    const timeFormat = "HH:mm";
-    const parsedTime = parse(sourceTime, timeFormat, new Date());
-    
-    // Get the offset between timezones
-    const sourceOffset = getTimezoneOffset(source.timezone);
-    const targetOffset = getTimezoneOffset(target.timezone);
-    const offsetDiff = targetOffset - sourceOffset;
-    
-    // Calculate the time in the target city
-    const targetTime = addHours(parsedTime, offsetDiff);
-    setConvertedTime(format(targetTime, timeFormat));
-  };
-
-  // Get the current offset for a timezone
-  const getTimezoneOffset = (timezone: string): number => {
     try {
-      // Create Date in the given timezone
-      const date = new Date().toLocaleString("en-US", { timeZone: timezone });
-      const localDate = new Date(date);
+      // Create a date object with the selected time in the source timezone
+      const [hours, minutes] = sourceTime.split(":").map(Number);
       
-      // Get UTC time for this date
-      const utcDate = new Date(
-        localDate.getUTCFullYear(),
-        localDate.getUTCMonth(),
-        localDate.getUTCDate(),
-        localDate.getUTCHours(),
-        localDate.getUTCMinutes(),
-        localDate.getUTCSeconds()
+      // Create a date object at the specified time today
+      const today = new Date();
+      const sourceDate = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        today.getDate(),
+        hours,
+        minutes
       );
       
-      // Return the hour difference
-      return (localDate.getTime() - utcDate.getTime()) / (1000 * 60 * 60);
+      // Get the time difference between the two timezones
+      const sourceTimezoneStr = source.timezone;
+      const targetTimezoneStr = target.timezone;
+      
+      // Convert source time to UTC
+      const sourceOptions = { timeZone: sourceTimezoneStr, hour12: false };
+      const sourceLocalTime = new Date(sourceDate.toLocaleString('en-US', sourceOptions));
+      const sourceUtcTime = new Date(sourceLocalTime.getTime() + sourceLocalTime.getTimezoneOffset() * 60 * 1000);
+      
+      // Convert UTC time to target timezone
+      const targetOptions = { timeZone: targetTimezoneStr, hour12: false };
+      // We use a new date to avoid DST issues
+      const targetDateString = sourceUtcTime.toLocaleString('en-US', targetOptions);
+      const targetTime = new Date(targetDateString);
+      
+      // Format the time (HH:MM)
+      const formattedTime = format(targetTime, "HH:mm");
+      setConvertedTime(formattedTime);
+      
+      console.log(`Converted ${sourceTime} in ${sourceCity} to ${formattedTime} in ${targetCity}`);
     } catch (error) {
-      console.error("Error getting timezone offset:", error);
+      console.error('Time conversion error:', error);
+      // Fallback to a more direct method
+      convertTimeSimpleMethod();
+    }
+  };
+
+  // A simpler but less accurate method that doesn't account for DST
+  const convertTimeSimpleMethod = () => {
+    if (!sourceCity || !targetCity) return;
+
+    // Get the timezone offsets
+    const sourceTzOffset = getTimezoneOffsetHours(cities.find(city => city.name === sourceCity)?.timezone || "");
+    const targetTzOffset = getTimezoneOffsetHours(cities.find(city => city.name === targetCity)?.timezone || "");
+    
+    // Calculate the time difference in hours
+    const tzDifference = targetTzOffset - sourceTzOffset;
+    
+    // Parse the source time
+    const [hours, minutes] = sourceTime.split(":").map(Number);
+    
+    // Add the difference to the source time
+    let targetHours = hours + tzDifference;
+    
+    // Handle day wrapping
+    if (targetHours >= 24) {
+      targetHours -= 24;
+    } else if (targetHours < 0) {
+      targetHours += 24;
+    }
+    
+    // Format the result
+    const result = `${targetHours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+    setConvertedTime(result);
+  };
+
+  // Get the approximate timezone offset in hours
+  const getTimezoneOffsetHours = (timeZone: string): number => {
+    try {
+      // These are approximate offsets; actual values may vary due to DST
+      const timezoneMap: Record<string, number> = {
+        'Europe/Amsterdam': 1, // CET/CEST (UTC+1/UTC+2)
+        'America/Los_Angeles': -8, // PST/PDT (UTC-8/UTC-7)
+        'Asia/Singapore': 8, // SGT (UTC+8)
+        'America/Sao_Paulo': -3, // BRT/BRST (UTC-3/UTC-2)
+        'Asia/Kolkata': 5.5, // IST (UTC+5:30)
+      };
+      
+      return timezoneMap[timeZone] || 0;
+    } catch (error) {
+      console.error('Error getting timezone offset:', error);
       return 0;
     }
   };
