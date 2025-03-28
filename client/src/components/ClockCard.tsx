@@ -129,12 +129,26 @@ export function ClockCard({
             </div>
           </div>
         ) : weatherError ? (
-          <div className="text-sm text-red-500 mt-2">
-            Weather data unavailable
+          <div className="mt-2 p-2 bg-gray-50 dark:bg-gray-800 rounded-lg w-full text-center">
+            <div className="flex items-center justify-center gap-2 text-amber-500">
+              <Cloud className="h-5 w-5" />
+              <span className="text-sm">Weather data currently unavailable</span>
+            </div>
+            <div className="text-xs text-gray-500 mt-1">Please check API connection</div>
           </div>
         ) : (
-          <div className="animate-pulse flex space-x-4 mt-2 w-full">
-            <div className="rounded-md bg-gray-200 dark:bg-gray-600 h-10 w-full"></div>
+          <div className="animate-pulse mt-2 w-full">
+            <div className="flex items-center justify-center gap-2 p-3 bg-gray-100 dark:bg-gray-800 rounded-lg">
+              <div className="rounded-full bg-gray-200 dark:bg-gray-600 h-8 w-8"></div>
+              <div className="flex-1">
+                <div className="h-3 bg-gray-200 dark:bg-gray-600 rounded mb-2"></div>
+                <div className="h-2 bg-gray-200 dark:bg-gray-600 rounded w-4/5"></div>
+              </div>
+              <div className="w-1/4">
+                <div className="h-2 bg-gray-200 dark:bg-gray-600 rounded mb-2"></div>
+                <div className="h-2 bg-gray-200 dark:bg-gray-600 rounded"></div>
+              </div>
+            </div>
           </div>
         )}
       </div>

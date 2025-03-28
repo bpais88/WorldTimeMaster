@@ -59,8 +59,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const apiKey = process.env.OPENWEATHER_API_KEY;
       if (!apiKey) {
-        return res.status(500).json({ error: "OpenWeather API key is not configured" });
+        console.error("OpenWeather API key is not configured");
+        return res.status(500).json({ 
+          error: "OpenWeather API key is not configured",
+          message: "Please set the OPENWEATHER_API_KEY environment variable"
+        });
       }
+
+      console.log("Making weather API requests with key:", apiKey.substring(0, 3) + "..." + apiKey.substring(apiKey.length - 3));
 
       const promises = cities.map(city => 
         fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${city.lat}&lon=${city.lon}&units=metric&appid=${apiKey}`)
@@ -94,13 +100,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const filteredResults = results.filter(Boolean);
       
       if (filteredResults.length === 0) {
-        return res.status(500).json({ error: "Failed to fetch weather data" });
+        // If all requests failed, return error
+        return res.status(500).json({ 
+          error: "Failed to fetch weather data",
+          message: "The OpenWeather API may be down or the API key may be invalid"
+        });
       }
-      
+
+      // Return successful results, even if some failed
       return res.json(filteredResults);
     } catch (error) {
       console.error("Error fetching weather data:", error);
-      return res.status(500).json({ error: "Internal server error" });
+      return res.status(500).json({ 
+        error: "Internal server error",
+        message: error instanceof Error ? error.message : "Unknown error"
+      });
     }
   });
 
