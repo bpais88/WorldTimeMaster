@@ -1,18 +1,22 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { CityInfo, WeatherData } from "../shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Define city data with coordinates for weather API
+  const cities: CityInfo[] = [
+    { name: "Amsterdam", timezone: "Europe/Amsterdam", lat: 52.3676, lon: 4.9041 },
+    { name: "San Francisco", timezone: "America/Los_Angeles", lat: 37.7749, lon: -122.4194 },
+    { name: "Singapore", timezone: "Asia/Singapore", lat: 1.3521, lon: 103.8198 },
+    { name: "São Paulo", timezone: "America/Sao_Paulo", lat: -23.5505, lon: -46.6333 },
+    { name: "Delhi", timezone: "Asia/Kolkata", lat: 28.7041, lon: 77.1025 }
+  ];
+
   // Endpoint to fetch time data for all timezones
   app.get("/api/timezones", async (req, res) => {
     try {
-      const timezones = [
-        "Europe/Amsterdam",
-        "America/Los_Angeles",
-        "Asia/Singapore",
-        "America/Sao_Paulo",
-        "Asia/Kolkata"
-      ];
+      const timezones = cities.map(city => city.timezone);
       
       const promises = timezones.map(timezone => 
         fetch(`https://worldtimeapi.org/api/timezone/${timezone}`)
@@ -48,6 +52,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.error("Error fetching timezone data:", error);
       return res.status(500).json({ error: "Internal server error" });
     }
+  });
+
+  // Endpoint to fetch weather data for all cities
+  app.get("/api/weather", async (req, res) => {
+    try {
+      const apiKey = process.env.OPENWEATHER_API_KEY;
+      if (!apiKey) {
+        return res.status(500).json({ error: "OpenWeather API key is not configured" });
+      }
+
+      const promises = cities.map(city => 
+        fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${city.lat}&lon=${city.lon}&units=metric&appid=${apiKey}`)
+          .then(async response => {
+            if (!response.ok) {
+              const text = await response.text();
+              console.error(`Failed response from OpenWeather API for ${city.name}:`, text);
+              throw new Error(`Failed to fetch weather for ${city.name} - Status: ${response.status}`);
+            }
+            return response.json();
+          })
+          .then(data => {
+            console.log(`Weather data received for ${city.name}`);
+            return {
+              city: city.name,
+              country: data.sys.country,
+              temperature: data.main.temp,
+              description: data.weather[0].description,
+              icon: data.weather[0].icon,
+              humidity: data.main.humidity,
+              windSpeed: data.wind.speed
+            } as WeatherData;
+          })
+          .catch(err => {
+            console.error(`Error fetching weather for ${city.name}:`, err);
+            return null;
+          })
+      );
+
+      const results = await Promise.all(promises);
+      const filteredResults = results.filter(Boolean);
+      
+      if (filteredResults.length === 0) {
+        return res.status(500).json({ error: "Failed to fetch weather data" });
+      }
+      
+      return res.json(filteredResults);
+    } catch (error) {
+      console.error("Error fetching weather data:", error);
+      return res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // Endpoint to get city data (for frontend initialization)
+  app.get("/api/cities", (req, res) => {
+    return res.json(cities);
   });
 
   const httpServer = createServer(app);
