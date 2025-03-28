@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { CityInfo } from "@/lib/types";
 import { format, parse, addHours } from "date-fns";
-import { Clock } from "lucide-react";
+import { Clock, ArrowLeftRight } from "lucide-react";
 
 interface TimeConverterProps {
   cities: CityInfo[];
@@ -17,6 +17,15 @@ export function TimeConverter({ cities }: TimeConverterProps) {
   const [targetCity, setTargetCity] = useState<string | null>(null);
   const [sourceTime, setSourceTime] = useState("09:00");
   const [convertedTime, setConvertedTime] = useState<string | null>(null);
+  
+  // Function to swap source and target cities
+  const swapCities = () => {
+    if (sourceCity && targetCity) {
+      const tempCity = sourceCity;
+      setSourceCity(targetCity);
+      setTargetCity(tempCity);
+    }
+  };
 
   // Calculate time difference between two cities
   const convertTime = () => {
@@ -167,7 +176,7 @@ export function TimeConverter({ cities }: TimeConverterProps) {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="relative grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="space-y-2">
             <Label htmlFor="source-city">If it's this time in</Label>
             <Select 
@@ -198,6 +207,19 @@ export function TimeConverter({ cities }: TimeConverterProps) {
                 className="w-full"
               />
             </div>
+            
+            {/* Swap Button - Shown on mobile */}
+            <div className="flex justify-center md:hidden mt-4">
+              <Button 
+                onClick={swapCities}
+                variant="outline" 
+                size="sm" 
+                className="flex items-center gap-1"
+              >
+                <ArrowLeftRight className="h-4 w-4" />
+                <span>Swap Cities</span>
+              </Button>
+            </div>
           </div>
           
           <div className="space-y-2">
@@ -218,6 +240,17 @@ export function TimeConverter({ cities }: TimeConverterProps) {
               </SelectContent>
             </Select>
           </div>
+          
+          {/* Swap Button - Floating position for desktop */}
+          <Button
+            onClick={swapCities}
+            variant="outline"
+            size="icon"
+            className="absolute left-1/2 top-10 -translate-x-1/2 hidden md:flex h-8 w-8 rounded-full shadow-md border border-gray-200 dark:border-gray-700 hover:bg-primary hover:text-white dark:hover:bg-primary dark:hover:text-white transition-colors"
+            title="Swap cities"
+          >
+            <ArrowLeftRight className="h-4 w-4" />
+          </Button>
         </div>
         
         {convertedTime && (
