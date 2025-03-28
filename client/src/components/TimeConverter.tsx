@@ -38,51 +38,100 @@ export function TimeConverter({ cities }: TimeConverterProps) {
     if (!source || !target) return;
     
     try {
-      // Create a date object with the selected time in the source timezone
-      const [hours, minutes] = sourceTime.split(":").map(Number);
-      
-      // Create a date object at the specified time today
-      const today = new Date();
-      const sourceDate = new Date(
-        today.getFullYear(),
-        today.getMonth(),
-        today.getDate(),
-        hours,
-        minutes
-      );
-      
-      // Get the time difference between the two timezones
-      const sourceTimezoneStr = source.timezone;
-      const targetTimezoneStr = target.timezone;
-      
-      // Convert source time to UTC
-      const sourceOptions = { timeZone: sourceTimezoneStr, hour12: false };
-      const sourceLocalTime = new Date(sourceDate.toLocaleString('en-US', sourceOptions));
-      const sourceUtcTime = new Date(sourceLocalTime.getTime() + sourceLocalTime.getTimezoneOffset() * 60 * 1000);
-      
-      // Convert UTC time to target timezone
-      const targetOptions = { timeZone: targetTimezoneStr, hour12: false };
-      // We use a new date to avoid DST issues
-      const targetDateString = sourceUtcTime.toLocaleString('en-US', targetOptions);
-      const targetTime = new Date(targetDateString);
-      
-      // Format the time (HH:MM)
-      const formattedTime = format(targetTime, "HH:mm");
-      setConvertedTime(formattedTime);
-      
-      console.log(`Converted ${sourceTime} in ${sourceCity} to ${formattedTime} in ${targetCity}`);
+      // Use an improved calculation method that properly handles DST
+      calculateTimeWithIntlAPI();
     } catch (error) {
-      console.error('Time conversion error:', error);
-      // Fallback to a more direct method
-      convertTimeSimpleMethod();
+      console.error('Error in primary time conversion method:', error);
+      // Fallback to our direct calculation method
+      calculateTimeDirectly();
     }
   };
 
-  // A simpler but less accurate method that doesn't account for DST
-  const convertTimeSimpleMethod = () => {
+  // Modern approach using Intl.DateTimeFormat API
+  const calculateTimeWithIntlAPI = () => {
     if (!sourceCity || !targetCity) return;
 
-    // Get the timezone offsets
+    // Find the source and target city info
+    const source = cities.find(city => city.name === sourceCity);
+    const target = cities.find(city => city.name === targetCity);
+    
+    if (!source || !target) return;
+    
+    try {
+      // Parse source time
+      const [hours, minutes] = sourceTime.split(":").map(Number);
+      
+      // Create a fixed date (using the current day)
+      const now = new Date();
+      const year = now.getFullYear();
+      const month = now.getMonth();
+      const day = now.getDate();
+      
+      // Create a date object for the specified source time
+      const fixedDate = new Date(year, month, day, hours, minutes, 0, 0);
+      
+      // Convert the fixed date to the source timezone (to ensure we handle DST correctly)
+      const sourceFormatter = new Intl.DateTimeFormat('en-US', {
+        timeZone: source.timezone,
+        year: 'numeric', month: 'numeric', day: 'numeric', 
+        hour: 'numeric', minute: 'numeric', second: 'numeric',
+        hour12: false
+      });
+      
+      // Get the parts and reconstruct a date string in source timezone
+      const sourceParts = sourceFormatter.formatToParts(fixedDate);
+      const sourceDateStr = partsToDatestamp(sourceParts);
+      
+      // Create an equivalent timestamp that represents the source time in source timezone
+      const sourceTimestamp = new Date(sourceDateStr).getTime();
+      
+      // Now convert that exact moment to the target timezone
+      const targetFormatter = new Intl.DateTimeFormat('en-US', {
+        timeZone: target.timezone,
+        hour: '2-digit', minute: '2-digit',
+        hour12: false
+      });
+      
+      // Get the formatted time in the target timezone
+      const targetTime = targetFormatter.format(new Date(sourceTimestamp));
+      
+      setConvertedTime(targetTime);
+      console.log(`Converted ${sourceTime} in ${sourceCity} to ${targetTime} in ${targetCity}`);
+    } catch (error) {
+      console.error('Time conversion error with Intl API:', error);
+      // Fall back to direct calculation
+      calculateTimeDirectly();
+    }
+  };
+  
+  // Helper function to convert DateTimeFormat parts to a date string
+  const partsToDatestamp = (parts: Intl.DateTimeFormatPart[]) => {
+    const partValues: Record<string, string> = {};
+    
+    // Extract values from parts
+    parts.forEach(part => {
+      if (part.type !== 'literal') {
+        partValues[part.type] = part.value;
+      }
+    });
+    
+    // Format as ISO string parts
+    const year = partValues.year;
+    const month = partValues.month.padStart(2, '0');
+    const day = partValues.day.padStart(2, '0');
+    const hour = partValues.hour.padStart(2, '0');
+    const minute = partValues.minute.padStart(2, '0');
+    const second = partValues.second?.padStart(2, '0') || '00';
+    
+    // Create ISO-like timestamp
+    return `${year}-${month}-${day}T${hour}:${minute}:${second}`;
+  };
+
+  // Direct calculation approach as a backup
+  const calculateTimeDirectly = () => {
+    if (!sourceCity || !targetCity) return;
+
+    // Get the timezone offsets (including DST adjustments)
     const sourceTzOffset = getTimezoneOffsetHours(cities.find(city => city.name === sourceCity)?.timezone || "");
     const targetTzOffset = getTimezoneOffsetHours(cities.find(city => city.name === targetCity)?.timezone || "");
     
@@ -105,24 +154,53 @@ export function TimeConverter({ cities }: TimeConverterProps) {
     // Format the result
     const result = `${targetHours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
     setConvertedTime(result);
+    console.log(`Directly calculated: ${sourceTime} in ${sourceCity} to ${result} in ${targetCity}`);
   };
 
-  // Get the approximate timezone offset in hours
+  // Get the current timezone offset in hours, accounting for DST
   const getTimezoneOffsetHours = (timeZone: string): number => {
     try {
-      // These are approximate offsets; actual values may vary due to DST
-      const timezoneMap: Record<string, number> = {
+      // Create formatter for the specified timezone
+      const formatter = new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        timeZoneName: 'shortOffset'
+      });
+      
+      // Get timezone offset string (like "GMT+1" or "GMT-8")
+      const timeZoneName = formatter.formatToParts(new Date())
+        .find(part => part.type === 'timeZoneName')?.value || '';
+      
+      // Extract the offset value
+      const match = timeZoneName.match(/GMT([+-])(\d+)(?::(\d+))?/);
+      if (!match) {
+        // Fallback to hardcoded values if parsing fails
+        const fallbackMap: Record<string, number> = {
+          'Europe/Amsterdam': 1, // CET/CEST (UTC+1/UTC+2)
+          'America/Los_Angeles': -8, // PST/PDT (UTC-8/UTC-7)
+          'Asia/Singapore': 8, // SGT (UTC+8)
+          'America/Sao_Paulo': -3, // BRT/BRST (UTC-3/UTC-2)
+          'Asia/Kolkata': 5.5, // IST (UTC+5:30)
+        };
+        return fallbackMap[timeZone] || 0;
+      }
+      
+      // Calculate the offset in hours
+      const sign = match[1] === '-' ? -1 : 1;
+      const hours = parseInt(match[2], 10) || 0;
+      const minutes = parseInt(match[3] || '0', 10) / 60;
+      
+      return sign * (hours + minutes);
+    } catch (error) {
+      console.error('Error getting timezone offset:', error);
+      // Fallback to hardcoded values
+      const fallbackMap: Record<string, number> = {
         'Europe/Amsterdam': 1, // CET/CEST (UTC+1/UTC+2)
         'America/Los_Angeles': -8, // PST/PDT (UTC-8/UTC-7)
         'Asia/Singapore': 8, // SGT (UTC+8)
         'America/Sao_Paulo': -3, // BRT/BRST (UTC-3/UTC-2)
         'Asia/Kolkata': 5.5, // IST (UTC+5:30)
       };
-      
-      return timezoneMap[timeZone] || 0;
-    } catch (error) {
-      console.error('Error getting timezone offset:', error);
-      return 0;
+      return fallbackMap[timeZone] || 0;
     }
   };
 
