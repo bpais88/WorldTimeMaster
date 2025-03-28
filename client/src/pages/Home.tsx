@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { ClockCard } from "@/components/ClockCard";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { TimeConverter } from "@/components/TimeConverter";
 import { CityInfo, TimezoneData, WeatherData } from "@/lib/types";
 import { fetchCities } from "@/lib/weather";
 
@@ -43,6 +44,11 @@ export default function Home() {
         </h1>
         <ThemeToggle />
       </header>
+
+      {/* Time Converter */}
+      {cities.length > 0 && (
+        <TimeConverter cities={cities} />
+      )}
 
       {/* Clock Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
