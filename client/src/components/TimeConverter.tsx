@@ -61,39 +61,38 @@ export function TimeConverter({ cities }: TimeConverterProps) {
       // Parse source time
       const [hours, minutes] = sourceTime.split(":").map(Number);
       
-      // Create a fixed date (using the current day)
+      // Create a date representing the current day in the user's local timezone
       const now = new Date();
       const year = now.getFullYear();
       const month = now.getMonth();
       const day = now.getDate();
       
-      // Create a date object for the specified source time
-      const fixedDate = new Date(year, month, day, hours, minutes, 0, 0);
+      // First, get current UTC time
+      const utcNow = Date.UTC(year, month, day, 0, 0, 0, 0);
       
-      // Convert the fixed date to the source timezone (to ensure we handle DST correctly)
-      const sourceFormatter = new Intl.DateTimeFormat('en-US', {
-        timeZone: source.timezone,
-        year: 'numeric', month: 'numeric', day: 'numeric', 
-        hour: 'numeric', minute: 'numeric', second: 'numeric',
-        hour12: false
-      });
+      // Calculate the source time in UTC
+      // We need to create a date that would represent the input time in the source timezone
       
-      // Get the parts and reconstruct a date string in source timezone
-      const sourceParts = sourceFormatter.formatToParts(fixedDate);
-      const sourceDateStr = partsToDatestamp(sourceParts);
+      // Get current timestamp that corresponds to midnight UTC
+      const midnight = new Date(utcNow);
       
-      // Create an equivalent timestamp that represents the source time in source timezone
-      const sourceTimestamp = new Date(sourceDateStr).getTime();
+      // Get offset in hours between source timezone and UTC
+      const sourceOffset = getTimezoneOffsetHoursFromUTC(source.timezone);
       
-      // Now convert that exact moment to the target timezone
-      const targetFormatter = new Intl.DateTimeFormat('en-US', {
-        timeZone: target.timezone,
-        hour: '2-digit', minute: '2-digit',
-        hour12: false
-      });
+      // Calculate timestamp for the given time in source timezone
+      // This creates a UTC timestamp that represents the equivalent moment when it's the specified time in the source timezone
+      const sourceUtcTime = new Date(midnight);
+      sourceUtcTime.setUTCHours(hours - sourceOffset, minutes, 0, 0);
       
-      // Get the formatted time in the target timezone
-      const targetTime = targetFormatter.format(new Date(sourceTimestamp));
+      // Now get the time at this exact moment in the target timezone
+      const targetOffset = getTimezoneOffsetHoursFromUTC(target.timezone);
+      
+      // Calculate hours in target timezone
+      const targetHours = (hours - sourceOffset + targetOffset + 24) % 24;
+      const targetMinutesDisplay = minutes.toString().padStart(2, '0');
+      
+      // Format the final time
+      const targetTime = `${Math.floor(targetHours).toString().padStart(2, '0')}:${targetMinutesDisplay}`;
       
       setConvertedTime(targetTime);
       console.log(`Converted ${sourceTime} in ${sourceCity} to ${targetTime} in ${targetCity}`);
@@ -101,6 +100,38 @@ export function TimeConverter({ cities }: TimeConverterProps) {
       console.error('Time conversion error with Intl API:', error);
       // Fall back to direct calculation
       calculateTimeDirectly();
+    }
+  };
+  
+  // Helper function to get timezone offset from UTC in hours
+  const getTimezoneOffsetHoursFromUTC = (timezone: string): number => {
+    try {
+      // Create a date for the current time
+      const date = new Date();
+      
+      // UTC time string
+      const utcString = date.toLocaleString('en-US', { timeZone: 'UTC' });
+      const utcDate = new Date(utcString);
+      
+      // Time in the target timezone
+      const tzString = date.toLocaleString('en-US', { timeZone: timezone });
+      const tzDate = new Date(tzString);
+      
+      // Difference in hours
+      return (tzDate.getTime() - utcDate.getTime()) / (1000 * 60 * 60);
+    } catch (error) {
+      console.error(`Error getting timezone offset for ${timezone}:`, error);
+      
+      // Fallback offsets (approximate)
+      const fallbackMap: Record<string, number> = {
+        'Europe/Amsterdam': 1, // CET/CEST (UTC+1/UTC+2)
+        'America/Los_Angeles': -8, // PST/PDT (UTC-8/UTC-7)
+        'Asia/Singapore': 8, // SGT (UTC+8)
+        'America/Sao_Paulo': -3, // BRT/BRST (UTC-3/UTC-2)
+        'Asia/Kolkata': 5.5, // IST (UTC+5:30)
+      };
+      
+      return fallbackMap[timezone] || 0;
     }
   };
   
@@ -131,30 +162,93 @@ export function TimeConverter({ cities }: TimeConverterProps) {
   const calculateTimeDirectly = () => {
     if (!sourceCity || !targetCity) return;
 
-    // Get the timezone offsets (including DST adjustments)
-    const sourceTzOffset = getTimezoneOffsetHours(cities.find(city => city.name === sourceCity)?.timezone || "");
-    const targetTzOffset = getTimezoneOffsetHours(cities.find(city => city.name === targetCity)?.timezone || "");
+    try {
+      // Get fixed timezone information
+      const fixedTimezones: Record<string, number> = {
+        'Europe/Amsterdam': 1, // CET/CEST (UTC+1/UTC+2)
+        'America/Los_Angeles': -8, // PST/PDT (UTC-8/UTC-7)
+        'Asia/Singapore': 8, // SGT (UTC+8)
+        'America/Sao_Paulo': -3, // BRT/BRST (UTC-3/UTC-2)
+        'Asia/Kolkata': 5.5, // IST (UTC+5:30)
+      };
+      
+      // Find city timezones
+      const sourceTimezone = cities.find(city => city.name === sourceCity)?.timezone || "";
+      const targetTimezone = cities.find(city => city.name === targetCity)?.timezone || "";
+      
+      // Get fixed offset values
+      const sourceOffset = fixedTimezones[sourceTimezone] || 0;
+      const targetOffset = fixedTimezones[targetTimezone] || 0;
+      
+      // Calculate time difference between timezones
+      const hourDifference = targetOffset - sourceOffset;
+      
+      // Parse the source time
+      const [hours, minutes] = sourceTime.split(":").map(Number);
+      
+      // Calculate target time by adding the difference
+      let targetHours = hours + hourDifference;
+      
+      // Handle day wrapping
+      if (targetHours >= 24) {
+        targetHours -= 24;
+      } else if (targetHours < 0) {
+        targetHours += 24;
+      }
+      
+      // Format the result with leading zeros
+      const result = `${Math.floor(targetHours).toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+      setConvertedTime(result);
+      console.log(`Directly calculated: ${sourceTime} in ${sourceCity} to ${result} in ${targetCity} (hour diff: ${hourDifference})`);
+    } catch (error) {
+      console.error('Error in direct time calculation:', error);
+      // Ultimate fallback - if all else fails, use a hardcoded difference
+      const result = emergencyFallbackCalculation();
+      if (result) {
+        setConvertedTime(result);
+      }
+    }
+  };
+  
+  // Last resort fallback with hardcoded differences for specific city pairs
+  const emergencyFallbackCalculation = (): string | null => {
+    if (!sourceCity || !targetCity) return null;
     
-    // Calculate the time difference in hours
-    const tzDifference = targetTzOffset - sourceTzOffset;
+    // Hardcoded time differences between specific city pairs
+    const cityPairDifferences: Record<string, number> = {
+      'San Francisco_Amsterdam': 9,
+      'Amsterdam_San Francisco': -9,
+      'San Francisco_Singapore': 16,
+      'Singapore_San Francisco': -16,
+      'Amsterdam_Singapore': 7,
+      'Singapore_Amsterdam': -7,
+      'San Francisco_São Paulo': 6,
+      'São Paulo_San Francisco': -6,
+      'Amsterdam_São Paulo': -3,
+      'São Paulo_Amsterdam': 3,
+      'Singapore_São Paulo': -10,
+      'São Paulo_Singapore': 10
+    };
     
-    // Parse the source time
-    const [hours, minutes] = sourceTime.split(":").map(Number);
+    // Create a key for the city pair
+    const pairKey = `${sourceCity}_${targetCity}`;
     
-    // Add the difference to the source time
-    let targetHours = hours + tzDifference;
+    // Get the time difference (or 0 if not found)
+    const hourDifference = cityPairDifferences[pairKey] || 0;
     
-    // Handle day wrapping
-    if (targetHours >= 24) {
-      targetHours -= 24;
-    } else if (targetHours < 0) {
-      targetHours += 24;
+    if (hourDifference === 0 && !cityPairDifferences[pairKey]) {
+      console.error(`No hardcoded time difference for ${pairKey}`);
+      return null;
     }
     
-    // Format the result
-    const result = `${targetHours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
-    setConvertedTime(result);
-    console.log(`Directly calculated: ${sourceTime} in ${sourceCity} to ${result} in ${targetCity}`);
+    // Parse source time
+    const [hours, minutes] = sourceTime.split(":").map(Number);
+    
+    // Calculate result
+    let resultHours = (hours + hourDifference + 24) % 24;
+    
+    // Format with leading zeros
+    return `${Math.floor(resultHours).toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
   };
 
   // Get the current timezone offset in hours, accounting for DST
