@@ -126,6 +126,7 @@ export function TimeConverter({ cities }: TimeConverterProps) {
       const fallbackMap: Record<string, number> = {
         'Europe/Amsterdam': 1, // CET/CEST (UTC+1/UTC+2)
         'America/Los_Angeles': -8, // PST/PDT (UTC-8/UTC-7)
+        'America/New_York': -5, // EST/EDT (UTC-5/UTC-4)
         'Asia/Singapore': 8, // SGT (UTC+8)
         'America/Sao_Paulo': -3, // BRT/BRST (UTC-3/UTC-2)
         'Asia/Kolkata': 5.5, // IST (UTC+5:30)
@@ -167,6 +168,7 @@ export function TimeConverter({ cities }: TimeConverterProps) {
       const fixedTimezones: Record<string, number> = {
         'Europe/Amsterdam': 1, // CET/CEST (UTC+1/UTC+2)
         'America/Los_Angeles': -8, // PST/PDT (UTC-8/UTC-7)
+        'America/New_York': -5, // EST/EDT (UTC-5/UTC-4)
         'Asia/Singapore': 8, // SGT (UTC+8)
         'America/Sao_Paulo': -3, // BRT/BRST (UTC-3/UTC-2)
         'Asia/Kolkata': 5.5, // IST (UTC+5:30)
@@ -218,16 +220,34 @@ export function TimeConverter({ cities }: TimeConverterProps) {
     const cityPairDifferences: Record<string, number> = {
       'San Francisco_Amsterdam': 9,
       'Amsterdam_San Francisco': -9,
+      'San Francisco_New York': 3,
+      'New York_San Francisco': -3,
       'San Francisco_Singapore': 16,
       'Singapore_San Francisco': -16,
+      'Amsterdam_New York': -6,
+      'New York_Amsterdam': 6,
       'Amsterdam_Singapore': 7,
       'Singapore_Amsterdam': -7,
+      'New York_Singapore': 13,
+      'Singapore_New York': -13,
       'San Francisco_São Paulo': 6,
       'São Paulo_San Francisco': -6,
       'Amsterdam_São Paulo': -3,
       'São Paulo_Amsterdam': 3,
+      'New York_São Paulo': -2,
+      'São Paulo_New York': 2,
       'Singapore_São Paulo': -10,
-      'São Paulo_Singapore': 10
+      'São Paulo_Singapore': 10,
+      'New York_Delhi': 10.5,
+      'Delhi_New York': -10.5,
+      'San Francisco_Delhi': 13.5,
+      'Delhi_San Francisco': -13.5,
+      'Amsterdam_Delhi': 4.5,
+      'Delhi_Amsterdam': -4.5,
+      'Singapore_Delhi': -2.5,
+      'Delhi_Singapore': 2.5,
+      'São Paulo_Delhi': 8.5,
+      'Delhi_São Paulo': -8.5
     };
     
     // Create a key for the city pair
@@ -271,6 +291,7 @@ export function TimeConverter({ cities }: TimeConverterProps) {
         const fallbackMap: Record<string, number> = {
           'Europe/Amsterdam': 1, // CET/CEST (UTC+1/UTC+2)
           'America/Los_Angeles': -8, // PST/PDT (UTC-8/UTC-7)
+          'America/New_York': -5, // EST/EDT (UTC-5/UTC-4)
           'Asia/Singapore': 8, // SGT (UTC+8)
           'America/Sao_Paulo': -3, // BRT/BRST (UTC-3/UTC-2)
           'Asia/Kolkata': 5.5, // IST (UTC+5:30)
@@ -290,6 +311,7 @@ export function TimeConverter({ cities }: TimeConverterProps) {
       const fallbackMap: Record<string, number> = {
         'Europe/Amsterdam': 1, // CET/CEST (UTC+1/UTC+2)
         'America/Los_Angeles': -8, // PST/PDT (UTC-8/UTC-7)
+        'America/New_York': -5, // EST/EDT (UTC-5/UTC-4)
         'Asia/Singapore': 8, // SGT (UTC+8)
         'America/Sao_Paulo': -3, // BRT/BRST (UTC-3/UTC-2)
         'Asia/Kolkata': 5.5, // IST (UTC+5:30)
