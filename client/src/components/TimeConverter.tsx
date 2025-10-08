@@ -383,7 +383,7 @@ export function TimeConverter({ cities }: TimeConverterProps) {
               <SelectContent>
                 {cities.map(city => (
                   <SelectItem key={`source-${city.name}`} value={city.name}>
-                    {city.name}
+                    {city.name} ({city.acronym})
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -428,7 +428,7 @@ export function TimeConverter({ cities }: TimeConverterProps) {
               <SelectContent>
                 {cities.map(city => (
                   <SelectItem key={`target-${city.name}`} value={city.name}>
-                    {city.name}
+                    {city.name} ({city.acronym})
                   </SelectItem>
                 ))}
               </SelectContent>

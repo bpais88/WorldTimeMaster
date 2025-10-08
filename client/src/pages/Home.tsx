@@ -68,6 +68,7 @@ export default function Home() {
               key={city.timezone}
               city={city.name}
               timezone={city.timezone}
+              acronym={city.acronym}
               timezoneData={cityTimezoneData}
               weatherData={cityWeatherData}
               error={timezoneError as Error | null}

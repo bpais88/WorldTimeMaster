@@ -6,12 +6,12 @@ import { CityInfo, WeatherData } from "../shared/schema";
 export async function registerRoutes(app: Express): Promise<Server> {
   // Define city data with coordinates for weather API
   const cities: CityInfo[] = [
-    { name: "Amsterdam", timezone: "Europe/Amsterdam", lat: 52.3676, lon: 4.9041 },
-    { name: "San Francisco", timezone: "America/Los_Angeles", lat: 37.7749, lon: -122.4194 },
-    { name: "New York", timezone: "America/New_York", lat: 40.7128, lon: -74.0060 },
-    { name: "Singapore", timezone: "Asia/Singapore", lat: 1.3521, lon: 103.8198 },
-    { name: "São Paulo", timezone: "America/Sao_Paulo", lat: -23.5505, lon: -46.6333 },
-    { name: "Delhi", timezone: "Asia/Kolkata", lat: 28.7041, lon: 77.1025 }
+    { name: "Amsterdam", timezone: "Europe/Amsterdam", acronym: "CET", lat: 52.3676, lon: 4.9041 },
+    { name: "San Francisco", timezone: "America/Los_Angeles", acronym: "PT", lat: 37.7749, lon: -122.4194 },
+    { name: "New York", timezone: "America/New_York", acronym: "ET", lat: 40.7128, lon: -74.0060 },
+    { name: "Singapore", timezone: "Asia/Singapore", acronym: "SGT", lat: 1.3521, lon: 103.8198 },
+    { name: "São Paulo", timezone: "America/Sao_Paulo", acronym: "BRT", lat: -23.5505, lon: -46.6333 },
+    { name: "Delhi", timezone: "Asia/Kolkata", acronym: "IST", lat: 28.7041, lon: 77.1025 }
   ];
 
   // Endpoint to fetch time data for all timezones

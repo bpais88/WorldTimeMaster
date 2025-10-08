@@ -42,6 +42,7 @@ export interface TimezoneData {
 export interface CityInfo {
   name: string;
   timezone: string;
+  acronym: string;
   lat: number;
   lon: number;
 }

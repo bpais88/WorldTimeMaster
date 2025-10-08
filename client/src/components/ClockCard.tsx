@@ -9,6 +9,7 @@ import { Cloud, CloudRain, Snowflake, Sun, Wind } from "lucide-react";
 interface ClockCardProps {
   city: string;
   timezone: string;
+  acronym?: string;
   timezoneData?: TimezoneData;
   weatherData?: WeatherData;
   error: Error | null;
@@ -18,6 +19,7 @@ interface ClockCardProps {
 export function ClockCard({ 
   city, 
   timezone, 
+  acronym,
   timezoneData, 
   weatherData, 
   error,
@@ -85,6 +87,11 @@ export function ClockCard({
           <h2 className="text-xl font-medium text-gray-700 dark:text-gray-200">
             {city}
           </h2>
+          {acronym && (
+            <span className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded font-semibold">
+              {acronym}
+            </span>
+          )}
           {weatherData && (
             <span className="text-xs bg-gray-200 dark:bg-gray-600 px-2 py-0.5 rounded">
               {weatherData.country}
